@@ -111,15 +111,45 @@ AdsLitePortClose(port);
 AdsLiteShutdownRouting(&target);
 ```
 
-`AdsLiteInitRouting` 在 standalone 后端向目标注册回程路由时仍使用默认账户 `Administrator` / `1`。若目标 Windows 账户已修改，可改用 `AdsLiteInitRoutingEx` 传入自定义用户名/密码；`username`/`password` 为 `NULL` 时回退到上述默认值，空字符串 `""` 会原样发送。TwinCAT 后端忽略这两个参数（不发送、不保存），行为与 `AdsLiteInitRouting` 相同；调用方无需区分后端。凭证仅用于本次注册，不会在库内长期保存。
+#### 路由初始化与 `AdsLiteInitRoutingEx`
+
+`AdsLiteInitRouting` 行为保持不变：在 standalone 后端向目标注册回程路由时，仍固定使用默认 Windows 账户 `Administrator` / `1`；TwinCAT 后端仍只解析目标 NetId，路由由 TwinCAT 自身维护。
+
+当目标设备的 Windows 账户不是上述默认账户时，可改用 `AdsLiteInitRoutingEx`，在 standalone 后端用调用方提供的用户名/密码完成回程路由注册：
+
+```c
+ADS_LITE_API int64_t AdsLiteInitRoutingEx(const char *addr, AmsNetId *ams,
+                                          const char *username, const char *password);
+```
+
+行为要点：
+
+- standalone：使用传入的 `username` / `password` 向目标发起 UDP 远程路由注册，再添加本地路由。
+- 仅当对应参数为 `NULL` 时回退默认值（用户名 `Administrator`，密码 `1`）。空字符串 `""` 会原样发送到目标，不会替换为默认值。
+- TwinCAT 后端忽略且不保存这两个参数，行为与 `AdsLiteInitRouting` 相同。
+- 调用方无需区分当前选中的后端。若通过 `ADSLITE_BACKEND=twincat` 请求 TwinCAT，但运行时检测失败并回退到 standalone，则仍会使用传入 `AdsLiteInitRoutingEx` 的凭证。
+- 凭证仅用于本次远程注册，不会在库内长期保存；密码不会写入日志。
+- 远程注册失败（含账户错误）时，接口直接返回失败，不会继续添加本地路由。当前实现不会把远程注册失败当作“路由已存在”而跳过。
+
+示例：
 
 ```cpp
+uint16_t port = AdsLitePortOpen();
+if (port == 0) {
+    return -1;
+}
+
 AmsNetId target{};
-// 仅当目标账户不是默认 Administrator/1 时需要 Ex
+// 目标 Windows 账户不是默认 Administrator/1 时使用 Ex
 if (AdsLiteInitRoutingEx("192.168.1.1", &target, "MyUser", "MyPassword") != 0) {
     AdsLitePortClose(port);
     return -1;
 }
+
+// ... 读写通信 ...
+
+AdsLiteShutdownRouting(&target);
+AdsLitePortClose(port);
 ```
 
 传输失败或重连失败（DNS 解析失败、TCP 连接失败，以及写长度不匹配后的重连）返回错误码，例如 `GLOBALERR_TARGET_PORT`、`GLOBALERR_NO_MEMORY`，不会向调用方抛出 C++ 异常。套接字已关闭或无效，或连接已被拆除时，读写返回错误码，而不是在 `sendto` 中崩溃。
