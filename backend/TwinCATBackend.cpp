@@ -96,6 +96,7 @@ int64_t TwinCATBackend::InitRouting(const char *addr, AmsNetId *ams)
     }
     try
     {
+        // TwinCAT 后端仅解析目标 NetId；路由由 TwinCAT 自身维护，不发送/保存账号密码。
         const long status = AdsLiteStandaloneGetRemoteAddress(addr, *ams);
         if (status == 0)
         {
@@ -123,6 +124,18 @@ int64_t TwinCATBackend::InitRouting(const char *addr, AmsNetId *ams)
     {
         return ADSERR_DEVICE_EXCEPTION;
     }
+}
+
+int64_t TwinCATBackend::InitRoutingEx(const char *addr,
+                                      AmsNetId *ams,
+                                      const char *username,
+                                      const char *password)
+{
+    // 调用方可统一传凭证；TwinCAT 后端忽略且不保存。若请求 TwinCAT 但运行时回退到
+    // standalone，则由 StandaloneBackend::InitRoutingEx 使用传入凭证。
+    (void)username;
+    (void)password;
+    return InitRouting(addr, ams);
 }
 
 void TwinCATBackend::ShutdownRouting(AmsNetId *ams)

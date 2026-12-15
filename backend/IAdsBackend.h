@@ -16,6 +16,10 @@ struct IAdsBackend
                                     uint32_t *pDeviceCount,
                                     uint32_t *pBytesRequired) = 0;
     virtual int64_t InitRouting(const char *addr, AmsNetId *ams) = 0;
+    virtual int64_t InitRoutingEx(const char *addr,
+                                  AmsNetId *ams,
+                                  const char *username,
+                                  const char *password) = 0;
     virtual void ShutdownRouting(AmsNetId *ams) = 0;
 
     virtual void SetLocalAddress(const char *addr) = 0;
