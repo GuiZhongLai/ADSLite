@@ -389,6 +389,20 @@ long AdsSyncDelDeviceNotificationReqEx(uint16_t port,
                                { return GetRouter().DelNotification(port, pAddr, hNotification); });
 }
 
+bool AdsLiteDebugHasNotifyDispatcher(uint16_t port, const AmsAddr *pAddr)
+{
+    if (!pAddr || port == 0)
+    {
+        return false;
+    }
+    const auto conn = GetRouter().GetConnection(pAddr->netId);
+    if (!conn)
+    {
+        return false;
+    }
+    return conn->HasNotifyDispatcher(port, *pAddr);
+}
+
 long AddLocalRoute(AmsNetId ams, const char *ip)
 {
     return CallAndMapException([&]() -> long

@@ -103,6 +103,33 @@ AmsConnection::EnsureNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr)
 	return DispatcherListAdd(VirtualConnection{port, amsAddr});
 }
 
+void AmsConnection::ReleaseEmptyNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr)
+{
+	const VirtualConnection connection{port, amsAddr};
+	SharedDispatcher doomed;
+	{
+		std::lock_guard<std::recursive_mutex> lock(dispatcherListMutex);
+		const auto it = dispatcherList.find(connection);
+		if (it == dispatcherList.end())
+		{
+			return;
+		}
+		if (!it->second->IsEmpty())
+		{
+			return;
+		}
+		doomed = std::move(it->second);
+		dispatcherList.erase(it);
+	}
+	// 在锁外析构，避免 join 通知线程时持有 dispatcherListMutex。
+}
+
+bool AmsConnection::HasNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr) const
+{
+	std::lock_guard<std::recursive_mutex> lock(dispatcherListMutex);
+	return dispatcherList.find(VirtualConnection{port, amsAddr}) != dispatcherList.end();
+}
+
 long AmsConnection::DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 									   uint32_t tmms, uint16_t port)
 {
@@ -381,11 +408,14 @@ void AmsConnection::ReceiveFrame(AmsResponse *const response, size_t bytesLeft,
 	{
 		if (!Receive(&header, sizeof(header), request->deadline))
 		{
+			// GetPending 已消费 invokeId：必须 Notify，否则 AdsRequest::Wait 会永久阻塞。
+			response->Notify(ADSERR_CLIENT_ERROR);
 			return;
 		}
 		bytesLeft -= sizeof(header);
 		if (!Receive(request->buffer, bytesLeft, request->deadline))
 		{
+			response->Notify(ADSERR_CLIENT_ERROR);
 			return;
 		}
 

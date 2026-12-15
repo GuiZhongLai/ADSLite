@@ -23,6 +23,7 @@ struct NotificationDispatcher {
 	void Emplace(uint32_t hNotify,
 		     std::shared_ptr<Notification> notification);
 	long Erase(uint32_t hNotify, uint32_t tmms);
+	bool IsEmpty() const;
 	void Notify();
 	void Run();
 
@@ -31,7 +32,7 @@ struct NotificationDispatcher {
 
     private:
 	std::map<uint32_t, std::shared_ptr<Notification> > notifications;
-	std::recursive_mutex mutex;
+	mutable std::recursive_mutex mutex;
 	Semaphore sem;
 	std::atomic<bool> stopExecution;
 	std::thread thread;

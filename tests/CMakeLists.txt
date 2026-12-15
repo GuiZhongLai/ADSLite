@@ -55,3 +55,4 @@ endfunction()
 
 adslite_add_unit_test(test_init_routing_ex test_init_routing_ex.cpp)
 adslite_add_unit_test(test_device_notification test_device_notification.cpp)
+adslite_add_unit_test(test_notification_mock_ams test_notification_mock_ams.cpp)

@@ -47,6 +47,9 @@ long AdsSyncDelDeviceNotificationReqEx(uint16_t port,
                                        const AmsAddr *pAddr,
                                        uint32_t hNotification);
 
+/** 测试辅助：standalone 连接上 (port, dest) 是否仍有 notification dispatcher。 */
+bool AdsLiteDebugHasNotifyDispatcher(uint16_t port, const AmsAddr *pAddr);
+
 long AddLocalRoute(AmsNetId ams, const char *ip);
 
 void DeleteLocalRoute(AmsNetId ams);

@@ -71,6 +71,12 @@ struct AmsConnection
 						std::shared_ptr<Notification> notification);
 	/** 在发送 ADD_DEVICE_NOTIFICATION 之前为 (port, amsAddr) 建立 dispatcher，避免通知早到导致丢弃失败并退出接收线程。 */
 	SharedDispatcher EnsureNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr);
+	/**
+	 * Add 失败且该 (port, amsAddr) 下尚无已登记通知时，移除预建的空 dispatcher。
+	 * 若仍有其它通知占用同一 dispatcher，则不移除。
+	 */
+	void ReleaseEmptyNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr);
+	bool HasNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr) const;
 	long DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 							uint32_t tmms, uint16_t port);
 	long AdsRequest(AmsRequest &request, uint32_t timeout);
@@ -121,7 +127,7 @@ private:
 	AmsResponse *GetPending(uint32_t id, uint16_t port);
 
 	std::map<VirtualConnection, SharedDispatcher> dispatcherList;
-	std::recursive_mutex dispatcherListMutex;
+	mutable std::recursive_mutex dispatcherListMutex;
 	SharedDispatcher DispatcherListAdd(const VirtualConnection &connection);
 	SharedDispatcher DispatcherListGet(const VirtualConnection &connection);
 
