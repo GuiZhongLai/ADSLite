@@ -37,6 +37,8 @@ function(adslite_add_unit_test target_name source_file)
   )
 
   target_link_libraries(${target_name} PRIVATE Threads::Threads)
+  # 仅测试目标启用测试辅助符号（如 AdsLiteDebugHasNotifyDispatcher），库目标不定义。
+  target_compile_definitions(${target_name} PRIVATE ADSLITE_TEST_BUILD)
 
   if(MSVC)
     target_compile_options(${target_name} PRIVATE /utf-8)

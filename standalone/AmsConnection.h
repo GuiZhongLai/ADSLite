@@ -76,7 +76,9 @@ struct AmsConnection
 	 * 若仍有其它通知占用同一 dispatcher，则不移除。
 	 */
 	void ReleaseEmptyNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr);
+#if defined(ADSLITE_TEST_BUILD)
 	bool HasNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr) const;
+#endif
 	long DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 							uint32_t tmms, uint16_t port);
 	long AdsRequest(AmsRequest &request, uint32_t timeout);

@@ -389,6 +389,7 @@ long AdsSyncDelDeviceNotificationReqEx(uint16_t port,
                                { return GetRouter().DelNotification(port, pAddr, hNotification); });
 }
 
+#if defined(ADSLITE_TEST_BUILD)
 bool AdsLiteDebugHasNotifyDispatcher(uint16_t port, const AmsAddr *pAddr)
 {
     if (!pAddr || port == 0)
@@ -402,6 +403,7 @@ bool AdsLiteDebugHasNotifyDispatcher(uint16_t port, const AmsAddr *pAddr)
     }
     return conn->HasNotifyDispatcher(port, *pAddr);
 }
+#endif
 
 long AddLocalRoute(AmsNetId ams, const char *ip)
 {

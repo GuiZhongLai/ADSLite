@@ -124,11 +124,13 @@ void AmsConnection::ReleaseEmptyNotifyDispatcher(uint16_t port, const AmsAddr &a
 	// 在锁外析构，避免 join 通知线程时持有 dispatcherListMutex。
 }
 
+#if defined(ADSLITE_TEST_BUILD)
 bool AmsConnection::HasNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr) const
 {
 	std::lock_guard<std::recursive_mutex> lock(dispatcherListMutex);
 	return dispatcherList.find(VirtualConnection{port, amsAddr}) != dispatcherList.end();
 }
+#endif
 
 long AmsConnection::DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 									   uint32_t tmms, uint16_t port)
