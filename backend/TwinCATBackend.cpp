@@ -440,6 +440,79 @@ int64_t TwinCATBackend::SyncWriteControlReq(uint16_t port,
 #endif
 }
 
+int64_t TwinCATBackend::AddNotification(uint16_t port,
+                                        const AmsAddr *pAddr,
+                                        uint32_t indexGroup,
+                                        uint32_t indexOffset,
+                                        uint32_t length,
+                                        const AdsNotificationAttrib *attr,
+                                        PAdsNotificationFuncEx callback,
+                                        uint32_t hUser,
+                                        uint32_t *pNotificationHandle)
+{
+    if (!available)
+    {
+        return ADSERR_CLIENT_PORTNOTOPEN;
+    }
+    if (!pAddr)
+    {
+        return ADSERR_CLIENT_NOAMSADDR;
+    }
+    if (!attr || !callback || !pNotificationHandle)
+    {
+        return ADSERR_CLIENT_INVALIDPARM;
+    }
+
+#if defined(_WIN32) && defined(ADSLITE_TWINCAT_ENABLED) && ADSLITE_TWINCAT_ENABLED
+    AdsNotificationAttrib noteAttrib = *attr;
+    noteAttrib.cbLength = length;
+    return AdsSyncAddDeviceNotificationReqEx(port,
+                                             const_cast<AmsAddr *>(pAddr),
+                                             indexGroup,
+                                             indexOffset,
+                                             &noteAttrib,
+                                             callback,
+                                             hUser,
+                                             reinterpret_cast<unsigned long *>(pNotificationHandle));
+#else
+    (void)port;
+    (void)pAddr;
+    (void)indexGroup;
+    (void)indexOffset;
+    (void)length;
+    (void)attr;
+    (void)callback;
+    (void)hUser;
+    (void)pNotificationHandle;
+    return ADSERR_DEVICE_SRVNOTSUPP;
+#endif
+}
+
+int64_t TwinCATBackend::DelNotification(uint16_t port,
+                                        const AmsAddr *pAddr,
+                                        uint32_t notificationHandle)
+{
+    if (!available)
+    {
+        return ADSERR_CLIENT_PORTNOTOPEN;
+    }
+    if (!pAddr)
+    {
+        return ADSERR_CLIENT_NOAMSADDR;
+    }
+
+#if defined(_WIN32) && defined(ADSLITE_TWINCAT_ENABLED) && ADSLITE_TWINCAT_ENABLED
+    return AdsSyncDelDeviceNotificationReqEx(port,
+                                             const_cast<AmsAddr *>(pAddr),
+                                             notificationHandle);
+#else
+    (void)port;
+    (void)pAddr;
+    (void)notificationHandle;
+    return ADSERR_DEVICE_SRVNOTSUPP;
+#endif
+}
+
 AmsAddr TwinCATBackend::BuildStateAddr(const AmsAddr *pAddr) const
 {
     AmsAddr stateAddr = *pAddr;

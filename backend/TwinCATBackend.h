@@ -72,6 +72,20 @@ public:
                                 uint32_t length,
                                 const void *pData) override;
 
+    int64_t AddNotification(uint16_t port,
+                            const AmsAddr *pAddr,
+                            uint32_t indexGroup,
+                            uint32_t indexOffset,
+                            uint32_t length,
+                            const AdsNotificationAttrib *attr,
+                            PAdsNotificationFuncEx callback,
+                            uint32_t hUser,
+                            uint32_t *pNotificationHandle) override;
+
+    int64_t DelNotification(uint16_t port,
+                            const AmsAddr *pAddr,
+                            uint32_t notificationHandle) override;
+
 private:
     AmsAddr BuildStateAddr(const AmsAddr *pAddr) const;
 

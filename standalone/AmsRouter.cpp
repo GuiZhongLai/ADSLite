@@ -83,6 +83,48 @@ long AmsRouter::SetTimeout(uint16_t port, uint32_t timeout)
 	return 0;
 }
 
+long AmsRouter::AddNotification(AmsRequest &request, uint32_t *pNotification,
+								std::shared_ptr<Notification> notify)
+{
+	if (request.bytesRead)
+	{
+		*request.bytesRead = 0;
+	}
+
+	if ((request.port < PORT_BASE) || (request.port >= PORT_BASE + NUM_PORTS_MAX) ||
+		!ports[request.port - PORT_BASE].IsOpen())
+	{
+		return ADSERR_CLIENT_PORTNOTOPEN;
+	}
+
+	const std::shared_ptr<AmsConnection> ads = GetConnection(request.destAddr.netId);
+	if (!ads)
+	{
+		return GLOBALERR_MISSING_ROUTE;
+	}
+
+	auto &port = ports[request.port - Router::PORT_BASE];
+	const long status = ads->AdsRequest(request, port.tmms);
+	if (!status)
+	{
+		*pNotification = bhf::ads::letoh<uint32_t>(request.buffer);
+		auto dispatcher = ads->CreateNotifyMapping(*pNotification, notify);
+		port.AddNotification(request.destAddr, *pNotification, dispatcher);
+	}
+	return status;
+}
+
+long AmsRouter::DelNotification(uint16_t port, const AmsAddr *pAddr,
+								uint32_t hNotification)
+{
+	if ((port < PORT_BASE) || (port >= PORT_BASE + NUM_PORTS_MAX) ||
+		!ports[port - PORT_BASE].IsOpen())
+	{
+		return ADSERR_CLIENT_PORTNOTOPEN;
+	}
+	return ports[port - PORT_BASE].DelNotification(*pAddr, hNotification);
+}
+
 long AmsRouter::AddRoute(AmsNetId ams, const std::string &host)
 {
 	/**

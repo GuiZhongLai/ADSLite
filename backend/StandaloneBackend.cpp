@@ -243,6 +243,34 @@ int64_t StandaloneBackend::SyncWriteControlReq(uint16_t port,
     return AdsSyncWriteControlReqEx(port, &stateAddr, adsState, deviceState, length, pData);
 }
 
+int64_t StandaloneBackend::AddNotification(uint16_t port,
+                                           const AmsAddr *pAddr,
+                                           uint32_t indexGroup,
+                                           uint32_t indexOffset,
+                                           uint32_t length,
+                                           const AdsNotificationAttrib *attr,
+                                           PAdsNotificationFuncEx callback,
+                                           uint32_t hUser,
+                                           uint32_t *pNotificationHandle)
+{
+    return AdsSyncAddDeviceNotificationReqEx(port,
+                                             pAddr,
+                                             indexGroup,
+                                             indexOffset,
+                                             length,
+                                             attr,
+                                             callback,
+                                             hUser,
+                                             pNotificationHandle);
+}
+
+int64_t StandaloneBackend::DelNotification(uint16_t port,
+                                           const AmsAddr *pAddr,
+                                           uint32_t notificationHandle)
+{
+    return AdsSyncDelDeviceNotificationReqEx(port, pAddr, notificationHandle);
+}
+
 AmsAddr StandaloneBackend::BuildStateAddr(const AmsAddr *pAddr) const
 {
     AmsAddr stateAddr = *pAddr;
