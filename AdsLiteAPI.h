@@ -709,15 +709,16 @@ extern "C"
      * @param[in] pAddr 目标设备的 AMS 地址
      * @param[in] indexGroup 索引组
      * @param[in] indexOffset 索引偏移
-     * @param[in] length 样本数据长度（字节）
+     * @param[in] length 样本数据长度（字节）；实际订阅长度以本参数为准，忽略 attr->cbLength
      * @param[in] attr 通知属性（传输模式、最大延迟、循环时间）
-     * @param[in] callback 回调函数
+     * @param[in] callback 回调函数（签名已与 TcAdsDef 对齐：参数为非 const 指针；Windows 上为 __stdcall）
      * @param[in] hUser 用户句柄，将传递给回调函数
      * @param[out] pNotificationHandle 通知句柄，用于删除通知
      * @return 返回错误码，0 表示成功
      *
      * @note 回调在库的通知线程上执行；回调内切勿做会阻塞该线程的同步 ADS 读写。
      * @note 样本数据位于 AdsNotificationHeader::data，长度为 cbSampleSize。
+     * @note 相对旧版 ADSLite，PAdsNotificationFuncEx 参数由 const 指针改为非 const，旧签名回调需改声明后才能编译。
      */
     ADS_LITE_API int64_t AdsLiteAddNotification(uint16_t port,
                                                 const AmsAddr *pAddr,

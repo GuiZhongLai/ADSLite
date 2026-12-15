@@ -211,6 +211,7 @@ namespace
     void TestPortCloseCleansNotificationsPath()
     {
         // 打开再关闭端口，确认 Close 路径可走通（AmsPort::Close 会遍历并 Erase 已注册通知）。
+        // 无 PLC 时无法真正 Add 成功；此处验证 Close 后端口不再视为已打开。
         const uint16_t port = AdsLitePortOpen();
         ExpectTrue(port != 0, "PortOpen succeeds without PLC");
         ExpectTrue(AdsLitePortClose(port) == 0, "PortClose succeeds and reaches AmsPort::Close");
@@ -219,6 +220,28 @@ namespace
         addr.port = AMSPORT_R0_PLC_TC3;
         ExpectTrue(AdsLiteDelNotification(port, &addr, 0xDEADBEEFu) == ADSERR_CLIENT_PORTNOTOPEN,
                    "DelNotification after PortClose returns PORTNOTOPEN");
+    }
+
+    void TestParseAddNotificationHandleResponse()
+    {
+        uint32_t handle = 0xFFFFFFFFu;
+        uint8_t garbage[4] = {0xAB, 0xAB, 0xAB, 0xAB};
+
+        ExpectTrue(AdsParseNotificationHandleResponse(0, garbage, &handle) == ADSERR_CLIENT_SYNCRESINVALID,
+                   "Add response with 0 handle bytes is SYNCRESINVALID");
+        ExpectEqU32(handle, 0xFFFFFFFFu, "handle unchanged when bytesRead==0");
+
+        ExpectTrue(AdsParseNotificationHandleResponse(3, garbage, &handle) == ADSERR_CLIENT_SYNCRESINVALID,
+                   "Add response with truncated handle is SYNCRESINVALID");
+        ExpectTrue(AdsParseNotificationHandleResponse(4, nullptr, &handle) == ADSERR_CLIENT_SYNCRESINVALID,
+                   "Add response with NULL buffer is SYNCRESINVALID");
+        ExpectTrue(AdsParseNotificationHandleResponse(4, garbage, nullptr) == ADSERR_CLIENT_SYNCRESINVALID,
+                   "Add response with NULL out-handle is SYNCRESINVALID");
+
+        uint8_t ok[4] = {0x78, 0x56, 0x34, 0x12};
+        ExpectTrue(AdsParseNotificationHandleResponse(4, ok, &handle) == 0,
+                   "Add response with 4-byte handle succeeds");
+        ExpectEqU32(handle, 0x12345678u, "parsed little-endian notification handle");
     }
 }
 
@@ -229,6 +252,7 @@ int main()
     TestNotificationSampleDataPlacement();
     TestPublicApiParameterChecks();
     TestPortCloseCleansNotificationsPath();
+    TestParseAddNotificationHandleResponse();
 
     if (g_failures != 0)
     {

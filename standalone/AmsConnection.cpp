@@ -97,6 +97,12 @@ AmsConnection::CreateNotifyMapping(uint32_t hNotify,
 	return dispatcher;
 }
 
+SharedDispatcher
+AmsConnection::EnsureNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr)
+{
+	return DispatcherListAdd(VirtualConnection{port, amsAddr});
+}
+
 long AmsConnection::DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 									   uint32_t tmms, uint16_t port)
 {
@@ -406,9 +412,9 @@ bool AmsConnection::ReceiveNotification(const AoEHeader &header)
 		VirtualConnection{header.targetPort(), header.sourceAms()});
 	if (!dispatcher)
 	{
-		ReceiveJunk(header.length());
 		LOG_WARN("No dispatcher found for notification");
-		return false;
+		// 丢弃该帧并继续接收：通知可能早于 Add 响应到达；切勿因此结束接收线程。
+		return ReceiveJunk(header.length());
 	}
 
 	auto &ring = dispatcher->ring;

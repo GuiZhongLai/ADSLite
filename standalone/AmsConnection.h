@@ -69,6 +69,8 @@ struct AmsConnection
 	SharedDispatcher
 	CreateNotifyMapping(uint32_t hNotify,
 						std::shared_ptr<Notification> notification);
+	/** 在发送 ADD_DEVICE_NOTIFICATION 之前为 (port, amsAddr) 建立 dispatcher，避免通知早到导致丢弃失败并退出接收线程。 */
+	SharedDispatcher EnsureNotifyDispatcher(uint16_t port, const AmsAddr &amsAddr);
 	long DeleteNotification(const AmsAddr &amsAddr, uint32_t hNotify,
 							uint32_t tmms, uint16_t port);
 	long AdsRequest(AmsRequest &request, uint32_t timeout);

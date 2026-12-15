@@ -356,7 +356,8 @@ long AdsSyncAddDeviceNotificationReqEx(uint16_t port,
 
     return CallAndMapException([&]() -> long
                                {
-                                   uint8_t buffer[sizeof(*pNotification)];
+                                   uint8_t buffer[sizeof(*pNotification)] = {};
+                                   uint32_t bytesRead = 0;
                                    AmsRequest request{
                                        *pAddr,
                                        port,
@@ -364,7 +365,7 @@ long AdsSyncAddDeviceNotificationReqEx(uint16_t port,
                                        false,
                                        sizeof(buffer),
                                        buffer,
-                                       nullptr,
+                                       &bytesRead,
                                        sizeof(AdsAddDeviceNotificationRequest)};
                                    request.frame.prepend(AdsAddDeviceNotificationRequest{
                                        indexGroup,

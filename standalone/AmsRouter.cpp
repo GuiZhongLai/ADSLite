@@ -104,10 +104,18 @@ long AmsRouter::AddNotification(AmsRequest &request, uint32_t *pNotification,
 	}
 
 	auto &port = ports[request.port - Router::PORT_BASE];
+	// 先建立 dispatcher，再发 Add：避免响应前到达的 DEVICE_NOTIFICATION 找不到 dispatcher。
+	ads->EnsureNotifyDispatcher(request.port, request.destAddr);
 	const long status = ads->AdsRequest(request, port.tmms);
 	if (!status)
 	{
-		*pNotification = bhf::ads::letoh<uint32_t>(request.buffer);
+		const uint32_t bytesRead = request.bytesRead ? *request.bytesRead : 0;
+		const long parseStatus = AdsParseNotificationHandleResponse(
+			bytesRead, request.buffer, pNotification);
+		if (parseStatus)
+		{
+			return parseStatus;
+		}
 		auto dispatcher = ads->CreateNotifyMapping(*pNotification, notify);
 		port.AddNotification(request.destAddr, *pNotification, dispatcher);
 	}
