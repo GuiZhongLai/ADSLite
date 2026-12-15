@@ -145,6 +145,40 @@ extern "C"
     ADS_LITE_API int64_t AdsLiteInitRouting(const char *addr, AmsNetId *ams);
 
     /**
+     * @brief 初始化 ADS 路由（可指定目标 Windows 账户）
+     *
+     * 与 AdsLiteInitRouting 相同完成路由初始化；在 standalone 后端向目标注册回程路由时，
+     * 使用传入的用户名/密码。TwinCAT 后端忽略这两个参数（不发送、不保存），行为与
+     * AdsLiteInitRouting 一致。调用方无需关心当前选中的后端；若请求 TwinCAT 但运行时
+     * 回退到 standalone，则仍会使用此处传入的凭证。
+     *
+     * @param[in] addr 目标设备的 IP 地址或主机名
+     * @param[out] ams 指向 AmsNetId 结构体的指针
+     * @param[in] username 目标 Windows 用户名；为 NULL 时使用默认 Administrator。
+     *                     空字符串 "" 会原样发送，不会替换为默认值。
+     * @param[in] password 目标 Windows 密码；为 NULL 时使用默认 1。
+     *                     空字符串 "" 会原样发送，不会替换为默认值。
+     * @return 返回错误码，0 表示成功
+     *
+     * @note 凭证仅用于本次远程路由注册，不会在库内长期保存；密码不会写入日志。
+     * @note standalone 下远程注册失败（含账户错误）会直接返回失败，不会继续 AddLocalRoute。
+     * @note AdsLiteInitRouting() 在 standalone 下仍固定使用 Administrator / 1。
+     *
+     * @code
+     * AmsNetId targetAms;
+     * int64_t result = AdsLiteInitRoutingEx("192.168.1.1", &targetAms,
+     *                                       "MyUser", "MyPassword");
+     * if (result == 0) {
+     *     // 初始化成功
+     * }
+     * @endcode
+     */
+    ADS_LITE_API int64_t AdsLiteInitRoutingEx(const char *addr,
+                                              AmsNetId *ams,
+                                              const char *username,
+                                              const char *password);
+
+    /**
      * @brief 关闭 ADS 路由
      *
      * 清理路由表资源，包括：

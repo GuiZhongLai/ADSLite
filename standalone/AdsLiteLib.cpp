@@ -353,22 +353,46 @@ void SetLocalAddress(AmsNetId ams)
     GetRouter().SetLocalAddress(ams);
 }
 
-long AddRemoteRoute(const std::string &remote, AmsNetId destNetId, const std::string &destAddr, const std::string &routeName)
+std::string AdsLiteResolveRouteUsername(const char *username)
 {
-    const std::string remoteUsername = "Administrator";
-    const std::string remotePassword = "1";
+    return username ? std::string(username) : std::string("Administrator");
+}
 
-    Frame f{256};
+std::string AdsLiteResolveRoutePassword(const char *password)
+{
+    return password ? std::string(password) : std::string("1");
+}
+
+void AdsLiteBuildAddRemoteRouteRequest(Frame &out,
+                                       AmsNetId destNetId,
+                                       const std::string &destAddr,
+                                       const std::string &routeName,
+                                       const std::string &remoteUsername,
+                                       const std::string &remotePassword)
+{
+    out.clear();
     uint32_t tagCount = 0;
-    tagCount += PrependUdpTag(f, destAddr, UdpTag::COMPUTERNAME);
-    tagCount += PrependUdpTag(f, remotePassword, UdpTag::PASSWORD);
-    tagCount += PrependUdpTag(f, remoteUsername, UdpTag::USERNAME);
-    tagCount += PrependUdpTag(f, destNetId, UdpTag::NETID);
-    tagCount += PrependUdpTag(f, routeName.empty() ? destAddr : routeName, UdpTag::ROUTENAME);
-    f.prepend(bhf::ads::htole(tagCount));
+    tagCount += PrependUdpTag(out, destAddr, UdpTag::COMPUTERNAME);
+    tagCount += PrependUdpTag(out, remotePassword, UdpTag::PASSWORD);
+    tagCount += PrependUdpTag(out, remoteUsername, UdpTag::USERNAME);
+    tagCount += PrependUdpTag(out, destNetId, UdpTag::NETID);
+    tagCount += PrependUdpTag(out, routeName.empty() ? destAddr : routeName, UdpTag::ROUTENAME);
+    out.prepend(bhf::ads::htole(tagCount));
 
     const auto myAddr = AmsAddr{destNetId, 0};
-    f.prepend(&myAddr, sizeof(myAddr));
+    out.prepend(&myAddr, sizeof(myAddr));
+}
+
+long AddRemoteRoute(const std::string &remote,
+                    AmsNetId destNetId,
+                    const std::string &destAddr,
+                    const std::string &routeName,
+                    const std::string &remoteUsername,
+                    const std::string &remotePassword)
+{
+    // 凭证仅用于本次注册请求，不写入日志、不长期保存在库内。
+    Frame f{256};
+    AdsLiteBuildAddRemoteRouteRequest(f, destNetId, destAddr, routeName, remoteUsername, remotePassword);
 
     const auto status = SendRecv(remote, f, UdpServiceId::ADDROUTE);
     if (status)

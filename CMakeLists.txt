@@ -109,3 +109,10 @@ if(BUILD_EXAMPLES)
         target_compile_options(example_file PRIVATE /utf-8)
     endif()
 endif()
+
+option(BUILD_TESTS "Build unit tests that run without a PLC" ON)
+
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

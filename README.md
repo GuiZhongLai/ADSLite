@@ -8,7 +8,7 @@ ADSLite 是一个轻量级 ADS 通信库，提供统一 C API，并在运行时�
 ## 主要能力
 
 - 统一 API：`AdsLiteAPI.h`
-- 路由辅助：`AdsLiteInitRouting` / `AdsLiteShutdownRouting`
+- 路由辅助：`AdsLiteInitRouting` / `AdsLiteInitRoutingEx` / `AdsLiteShutdownRouting`
 - 同步读写：`AdsLiteSyncReadReq` / `AdsLiteSyncWriteReq` / `AdsLiteSyncReadWriteReq`
 - 变量按名/按句柄读写
 - 系统服务启动进程：`AdsLiteStartProcess`（高级/隐藏能力）
@@ -109,6 +109,17 @@ AdsLiteReadByName(port, &addr, "GVL.nCounter", &value, sizeof(value), &bytesRead
 
 AdsLitePortClose(port);
 AdsLiteShutdownRouting(&target);
+```
+
+`AdsLiteInitRouting` 在 standalone 后端向目标注册回程路由时仍使用默认账户 `Administrator` / `1`。若目标 Windows 账户已修改，可改用 `AdsLiteInitRoutingEx` 传入自定义用户名/密码；`username`/`password` 为 `NULL` 时回退到上述默认值，空字符串 `""` 会原样发送。TwinCAT 后端忽略这两个参数（不发送、不保存），行为与 `AdsLiteInitRouting` 相同；调用方无需区分后端。凭证仅用于本次注册，不会在库内长期保存。
+
+```cpp
+AmsNetId target{};
+// 仅当目标账户不是默认 Administrator/1 时需要 Ex
+if (AdsLiteInitRoutingEx("192.168.1.1", &target, "MyUser", "MyPassword") != 0) {
+    AdsLitePortClose(port);
+    return -1;
+}
 ```
 
 传输失败或重连失败（DNS 解析失败、TCP 连接失败，以及写长度不匹配后的重连）返回错误码，例如 `GLOBALERR_TARGET_PORT`、`GLOBALERR_NO_MEMORY`，不会向调用方抛出 C++ 异常。套接字已关闭或无效，或连接已被拆除时，读写返回错误码，而不是在 `sendto` 中崩溃。

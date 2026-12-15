@@ -74,6 +74,15 @@ int64_t StandaloneBackend::DiscoverDevices(const char *broadcastOrSubnet,
 
 int64_t StandaloneBackend::InitRouting(const char *addr, AmsNetId *ams)
 {
+    // 保持原行为：远程注册固定使用 Administrator / 1。
+    return InitRoutingEx(addr, ams, nullptr, nullptr);
+}
+
+int64_t StandaloneBackend::InitRoutingEx(const char *addr,
+                                         AmsNetId *ams,
+                                         const char *username,
+                                         const char *password)
+{
     if (!addr || !ams)
         return ADSERR_CLIENT_INVALIDPARM;
 
@@ -86,7 +95,7 @@ int64_t StandaloneBackend::InitRouting(const char *addr, AmsNetId *ams)
         const std::string localIp = getLocalIpForTarget(addr);
         if (localIp.empty())
         {
-            LOG_WARN("StandaloneBackend::InitRouting failed to resolve local ip for target " << addr);
+            LOG_WARN("StandaloneBackend::InitRoutingEx failed to resolve local ip for target " << addr);
             return ADSERR_CLIENT_ERROR;
         }
 
@@ -94,21 +103,25 @@ int64_t StandaloneBackend::InitRouting(const char *addr, AmsNetId *ams)
         const AmsNetId localNetId = AmsNetIdHelper::create(netIdText);
         if (AmsNetIdHelper::isEmpty(localNetId))
         {
-            LOG_ERROR("StandaloneBackend::InitRouting produced empty local netid from localIp=" << localIp);
+            LOG_ERROR("StandaloneBackend::InitRoutingEx produced empty local netid from localIp=" << localIp);
             return ADSERR_CLIENT_NOAMSADDR;
         }
 
         const std::string localComputerName = GetLocalComputerName();
         const std::string routeName = localComputerName.empty() ? localIp : localComputerName;
+        const std::string remoteUsername = AdsLiteResolveRouteUsername(username);
+        const std::string remotePassword = AdsLiteResolveRoutePassword(password);
 
-        LOG_INFO("StandaloneBackend::InitRouting localIp=" << localIp
-                                                           << ", localNetId=" << AmsNetIdHelper::toString(localNetId)
-                                                           << ", routeName=" << routeName);
+        LOG_INFO("StandaloneBackend::InitRoutingEx localIp=" << localIp
+                                                             << ", localNetId=" << AmsNetIdHelper::toString(localNetId)
+                                                             << ", routeName=" << routeName);
 
-        ret = AddRemoteRoute(addr, localNetId, localIp, routeName);
+        // AddRemoteRoute 失败一律返回（含鉴权失败）。不把一般失败当作“路由已存在”继续 AddLocalRoute；
+        // 目前无法从协议/既有实现可靠确认专用的 already-exists 结果码，故不做跳过。
+        ret = AddRemoteRoute(addr, localNetId, localIp, routeName, remoteUsername, remotePassword);
         if (ret != 0)
         {
-            LOG_WARN("StandaloneBackend::InitRouting AddRemoteRoute failed ret=0x" << std::hex << ret << std::dec);
+            LOG_WARN("StandaloneBackend::InitRoutingEx AddRemoteRoute failed ret=0x" << std::hex << ret << std::dec);
             return ret;
         }
 

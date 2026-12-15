@@ -13,6 +13,10 @@ public:
                             uint32_t *pDeviceCount,
                             uint32_t *pBytesRequired) override;
     int64_t InitRouting(const char *addr, AmsNetId *ams) override;
+    int64_t InitRoutingEx(const char *addr,
+                          AmsNetId *ams,
+                          const char *username,
+                          const char *password) override;
     void ShutdownRouting(AmsNetId *ams) override;
 
     void SetLocalAddress(const char *addr) override;

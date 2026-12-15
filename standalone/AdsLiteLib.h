@@ -1,6 +1,8 @@
 #pragma once
 
 #include "AdsLiteDef.h"
+#include "Frame.h"
+
 #include <cstdint>
 #include <string>
 
@@ -40,6 +42,25 @@ void SetLocalAddress(AmsNetId ams);
 long AddRemoteRoute(const std::string &remote,
                     AmsNetId destNetId,
                     const std::string &destAddr,
-                    const std::string &routeName);
+                    const std::string &routeName,
+                    const std::string &remoteUsername,
+                    const std::string &remotePassword);
 
 long GetRemoteAddress(const std::string &remote, AmsNetId &netId);
+
+/** NULL 回退为 Administrator；非 NULL（含空串 ""）原样使用。 */
+std::string AdsLiteResolveRouteUsername(const char *username);
+
+/** NULL 回退为 1；非 NULL（含空串 ""）原样使用。 */
+std::string AdsLiteResolveRoutePassword(const char *password);
+
+/**
+ * 构造 UDP AddRemoteRoute 请求体（不含 cookie/invoke/service 头），供无 PLC 单测校验凭证标签。
+ * 布局：AmsAddr + tagCount + tags（ROUTENAME/NETID/USERNAME/PASSWORD/COMPUTERNAME）。
+ */
+void AdsLiteBuildAddRemoteRouteRequest(Frame &out,
+                                       AmsNetId destNetId,
+                                       const std::string &destAddr,
+                                       const std::string &routeName,
+                                       const std::string &remoteUsername,
+                                       const std::string &remotePassword);

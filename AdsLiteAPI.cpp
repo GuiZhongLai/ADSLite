@@ -109,6 +109,18 @@ int64_t AdsLiteInitRouting(const char *addr, AmsNetId *ams)
 }
 
 /**
+ * @brief 初始化 ADS 路由（可指定目标账户）
+ * @see AdsLiteAPI.h::AdsLiteInitRoutingEx
+ */
+int64_t AdsLiteInitRoutingEx(const char *addr,
+                             AmsNetId *ams,
+                             const char *username,
+                             const char *password)
+{
+    return Backend().InitRoutingEx(addr, ams, username, password);
+}
+
+/**
  * @brief 关闭 ADS 路由
  * @see AdsLiteAPI.h::AdsLiteShutdownRouting
  */
