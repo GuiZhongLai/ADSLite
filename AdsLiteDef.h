@@ -443,6 +443,30 @@ extern "C"
     };
 
     /**
+     * @brief 目标注册表值类型（与 Windows REG_* 数值对齐）
+     *
+     * 供 AdsLiteRegReadValue / AdsLiteRegWriteValue 使用。
+     * REG_SZ / REG_EXPAND_SZ / REG_MULTI_SZ 的数据通常含结尾 '\0'。
+     */
+    enum AdsLiteRegValueType
+    {
+        ADSLITE_REG_NONE = 0,
+        ADSLITE_REG_SZ = 1,
+        ADSLITE_REG_EXPAND_SZ = 2,
+        ADSLITE_REG_BINARY = 3,
+        ADSLITE_REG_DWORD = 4,
+        ADSLITE_REG_DWORD_LITTLE_ENDIAN = 4,
+        ADSLITE_REG_DWORD_BIG_ENDIAN = 5,
+        ADSLITE_REG_LINK = 6,
+        ADSLITE_REG_MULTI_SZ = 7,
+        ADSLITE_REG_RESOURCE_LIST = 8,
+        ADSLITE_REG_FULL_RESOURCE_DESCRIPTOR = 9,
+        ADSLITE_REG_RESOURCE_REQUIREMENTS_LIST = 10,
+        ADSLITE_REG_QWORD = 11,
+        ADSLITE_REG_QWORD_LITTLE_ENDIAN = 11
+    };
+
+    /**
      * @brief 系统服务索引组枚举
      */
     enum nSystemServiceIndexGroups

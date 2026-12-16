@@ -574,6 +574,62 @@ extern "C"
 
 
     // =========================================================================
+    // 目标注册表 API（HKLM 按名读写）
+    // =========================================================================
+
+    /**
+     * @brief 读取目标设备 HKLM 下指定注册表值
+     *
+     * 通过系统服务口 10000 枚举子键下的值（indexGroup=200 / HKLM，
+     * indexOffset 自 0xC0000000 递增），按 valueName 匹配后返回类型与数据。
+     * 子键与值名由调用方传入，库内不硬编码业务路径。
+     *
+     * @param[in] port 本地端口号
+     * @param[in] pAddr 目标设备 AMS 地址（port 字段会被覆盖为 10000）
+     * @param[in] subKey HKLM 下的子键路径（不可为空）
+     * @param[in] valueName 值名（不可为空）
+     * @param[out] pType 值类型，见 AdsLiteRegValueType
+     * @param[out] pData 数据缓冲区；length 为 0 时可为 nullptr（仅查询所需长度）
+     * @param[in] length 缓冲区字节数
+     * @param[out] pBytesRead 实际数据字节数（可为 nullptr）；缓冲不足时仍写入所需长度
+     * @return 返回错误码，0 表示成功；缓冲不足返回 ADSERR_DEVICE_INVALIDSIZE；
+     *         值不存在返回 ADSERR_DEVICE_NOTFOUND
+     */
+    ADS_LITE_API int64_t AdsLiteRegReadValue(uint16_t port,
+                                             const AmsAddr *pAddr,
+                                             const char *subKey,
+                                             const char *valueName,
+                                             uint32_t *pType,
+                                             void *pData,
+                                             uint32_t length,
+                                             uint32_t *pBytesRead);
+
+    /**
+     * @brief 写入目标设备 HKLM 下指定注册表值
+     *
+     * 通过系统服务口 10000 发起 SyncWriteReq（indexGroup=200 / HKLM，
+     * indexOffset=0）。载荷为 subKey\0 + valueName\0 + type(小端 4 字节) + data。
+     * 写 REG_SZ 等字符串类型时，调用方应在 data 中包含结尾 '\0'。
+     *
+     * @param[in] port 本地端口号
+     * @param[in] pAddr 目标设备 AMS 地址（port 字段会被覆盖为 10000）
+     * @param[in] subKey HKLM 下的子键路径（不可为空）
+     * @param[in] valueName 值名（不可为空）
+     * @param[in] type 值类型，见 AdsLiteRegValueType
+     * @param[in] pData 待写入数据；length 为 0 时可为 nullptr
+     * @param[in] length 数据字节数
+     * @return 返回错误码，0 表示成功
+     */
+    ADS_LITE_API int64_t AdsLiteRegWriteValue(uint16_t port,
+                                              const AmsAddr *pAddr,
+                                              const char *subKey,
+                                              const char *valueName,
+                                              uint32_t type,
+                                              const void *pData,
+                                              uint32_t length);
+
+
+    // =========================================================================
     // EtherCAT Master 枚举 API
     // =========================================================================
 
