@@ -241,3 +241,19 @@ private:
 	uint32_t leReadLength;
 };
 #pragma pack(pop)
+
+/**
+ * 解析 ADD_DEVICE_NOTIFICATION 响应中的通知句柄。
+ * 成功时必须恰好收到 4 字节句柄，否则返回 ADSERR_CLIENT_SYNCRESINVALID。
+ */
+inline long AdsParseNotificationHandleResponse(uint32_t bytesRead,
+											   const void *buffer,
+											   uint32_t *pNotification)
+{
+	if (!buffer || !pNotification || bytesRead != sizeof(uint32_t))
+	{
+		return ADSERR_CLIENT_SYNCRESINVALID;
+	}
+	*pNotification = bhf::ads::letoh<uint32_t>(buffer);
+	return 0;
+}

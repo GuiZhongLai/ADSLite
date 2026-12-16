@@ -22,30 +22,39 @@ set(ADSLITE_TEST_IMPL_SOURCES
   ${CMAKE_SOURCE_DIR}/standalone/NotificationDispatcher.cpp
 )
 
-add_executable(test_init_routing_ex
-  test_init_routing_ex.cpp
-  ${ADSLITE_TEST_IMPL_SOURCES}
-)
-
-target_include_directories(test_init_routing_ex PRIVATE
-  ${CMAKE_SOURCE_DIR}
-  ${CMAKE_SOURCE_DIR}/backend
-  ${CMAKE_SOURCE_DIR}/standalone
-)
-
 find_package(Threads REQUIRED)
-target_link_libraries(test_init_routing_ex PRIVATE Threads::Threads)
 
-if(MSVC)
-  target_compile_options(test_init_routing_ex PRIVATE /utf-8)
-endif()
+function(adslite_add_unit_test target_name source_file)
+  add_executable(${target_name}
+    ${source_file}
+    ${ADSLITE_TEST_IMPL_SOURCES}
+  )
 
-if(WIN32)
-  # 源文件编入测试 exe 时使用 dllexport，避免头文件默认 dllimport 导致链接失败。
-  target_compile_definitions(test_init_routing_ex PRIVATE ADS_LITE_BUILD_DLL)
-  # 测试不依赖 TwinCAT 导入库；与禁用 TwinCAT 的库构建一致。
-  target_compile_definitions(test_init_routing_ex PRIVATE ADSLITE_TWINCAT_ENABLED=0)
-  target_link_libraries(test_init_routing_ex PRIVATE ws2_32 iphlpapi)
-endif()
+  target_include_directories(${target_name} PRIVATE
+    ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/backend
+    ${CMAKE_SOURCE_DIR}/standalone
+  )
 
-add_test(NAME test_init_routing_ex COMMAND test_init_routing_ex)
+  target_link_libraries(${target_name} PRIVATE Threads::Threads)
+  # 仅测试目标启用测试辅助符号（如 AdsLiteDebugHasNotifyDispatcher），库目标不定义。
+  target_compile_definitions(${target_name} PRIVATE ADSLITE_TEST_BUILD)
+
+  if(MSVC)
+    target_compile_options(${target_name} PRIVATE /utf-8)
+  endif()
+
+  if(WIN32)
+    # 源文件编入测试 exe 时使用 dllexport，避免头文件默认 dllimport 导致链接失败。
+    target_compile_definitions(${target_name} PRIVATE ADS_LITE_BUILD_DLL)
+    # 测试不依赖 TwinCAT 导入库；与禁用 TwinCAT 的库构建一致。
+    target_compile_definitions(${target_name} PRIVATE ADSLITE_TWINCAT_ENABLED=0)
+    target_link_libraries(${target_name} PRIVATE ws2_32 iphlpapi)
+  endif()
+
+  add_test(NAME ${target_name} COMMAND ${target_name})
+endfunction()
+
+adslite_add_unit_test(test_init_routing_ex test_init_routing_ex.cpp)
+adslite_add_unit_test(test_device_notification test_device_notification.cpp)
+adslite_add_unit_test(test_notification_mock_ams test_notification_mock_ams.cpp)

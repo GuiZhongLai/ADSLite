@@ -83,6 +83,61 @@ long AmsRouter::SetTimeout(uint16_t port, uint32_t timeout)
 	return 0;
 }
 
+long AmsRouter::AddNotification(AmsRequest &request, uint32_t *pNotification,
+								std::shared_ptr<Notification> notify)
+{
+	if (request.bytesRead)
+	{
+		*request.bytesRead = 0;
+	}
+
+	if ((request.port < PORT_BASE) || (request.port >= PORT_BASE + NUM_PORTS_MAX) ||
+		!ports[request.port - PORT_BASE].IsOpen())
+	{
+		return ADSERR_CLIENT_PORTNOTOPEN;
+	}
+
+	const std::shared_ptr<AmsConnection> ads = GetConnection(request.destAddr.netId);
+	if (!ads)
+	{
+		return GLOBALERR_MISSING_ROUTE;
+	}
+
+	auto &port = ports[request.port - Router::PORT_BASE];
+	// 先建立 dispatcher，再发 Add：避免响应前到达的 DEVICE_NOTIFICATION 找不到 dispatcher。
+	ads->EnsureNotifyDispatcher(request.port, request.destAddr);
+	const long status = ads->AdsRequest(request, port.tmms);
+	if (status)
+	{
+		ads->ReleaseEmptyNotifyDispatcher(request.port, request.destAddr);
+		return status;
+	}
+
+	const uint32_t bytesRead = request.bytesRead ? *request.bytesRead : 0;
+	const long parseStatus = AdsParseNotificationHandleResponse(
+		bytesRead, request.buffer, pNotification);
+	if (parseStatus)
+	{
+		ads->ReleaseEmptyNotifyDispatcher(request.port, request.destAddr);
+		return parseStatus;
+	}
+
+	auto dispatcher = ads->CreateNotifyMapping(*pNotification, notify);
+	port.AddNotification(request.destAddr, *pNotification, dispatcher);
+	return 0;
+}
+
+long AmsRouter::DelNotification(uint16_t port, const AmsAddr *pAddr,
+								uint32_t hNotification)
+{
+	if ((port < PORT_BASE) || (port >= PORT_BASE + NUM_PORTS_MAX) ||
+		!ports[port - PORT_BASE].IsOpen())
+	{
+		return ADSERR_CLIENT_PORTNOTOPEN;
+	}
+	return ports[port - PORT_BASE].DelNotification(*pAddr, hNotification);
+}
+
 long AmsRouter::AddRoute(AmsNetId ams, const std::string &host)
 {
 	/**

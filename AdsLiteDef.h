@@ -19,6 +19,14 @@
 #define ANYSIZE_ARRAY 1
 #endif
 
+#ifndef ADSLITE_STDCALL
+#ifdef _WIN32
+#define ADSLITE_STDCALL __stdcall
+#else
+#define ADSLITE_STDCALL
+#endif
+#endif
+
 #define ADS_FIXEDNAMESIZE 256
 #define ADSLITE_DISCOVERY_DEVICE_NAME_MAX 64u
 #define ADSLITE_DISCOVERY_SERVICE_TEXT_MAX 320u
@@ -305,12 +313,17 @@ extern "C"
 
     /**
      * @brief 通知头结构（传递给回调函数）
+     *
+     * 字段顺序与 TcAdsDll/Include/TcAdsDef.h 对齐：
+     * hNotification、nTimeStamp、cbSampleSize，随后为样本数据 data[]。
+     * 样本数据从 data 起，长度为 cbSampleSize（勿再按 header+1 取址）。
      */
     struct AdsNotificationHeader
     {
-        int64_t nTimeStamp;
         uint32_t hNotification;
+        int64_t nTimeStamp;
         uint32_t cbSampleSize;
+        uint8_t data[ANYSIZE_ARRAY];
     };
 
 #define ADSLITE_SYSTEM_ID_BUFFER_LENGTH 37u
@@ -364,12 +377,15 @@ extern "C"
     /**
      * @brief 设备通知回调函数类型
      * @param[in] pAddr ADS 服务器地址
-     * @param[in] pNotification 通知头指针
+     * @param[in] pNotification 通知头指针（样本数据位于 pNotification->data）
      * @param[in] hUser 用户自定义句柄
+     *
+     * @note 与 TcAdsDef.h 的 PAdsNotificationFuncEx 对齐（Windows 上为 __stdcall）。
+     * @note 回调在库的通知线程上执行，切勿在回调内做会阻塞该线程的同步 ADS 读写。
      */
-    typedef void (*PAdsNotificationFuncEx)(const AmsAddr *pAddr,
-                                           const AdsNotificationHeader *pNotification,
-                                           uint32_t hUser);
+    typedef void(ADSLITE_STDCALL *PAdsNotificationFuncEx)(AmsAddr *pAddr,
+                                                          AdsNotificationHeader *pNotification,
+                                                          uint32_t hUser);
 
     /**
      * @brief 符号标志位

@@ -7,6 +7,7 @@
 #include <limits>
 #include <cstring>
 #include <exception>
+#include <memory>
 #include <new>
 
 static AmsRouter &GetRouter()
@@ -336,6 +337,73 @@ long AdsSyncReadWriteReqEx2(uint16_t port,
                                    return GetRouter().AdsRequest(request);
                                });
 }
+
+long AdsSyncAddDeviceNotificationReqEx(uint16_t port,
+                                       const AmsAddr *pAddr,
+                                       uint32_t indexGroup,
+                                       uint32_t indexOffset,
+                                       uint32_t length,
+                                       const AdsNotificationAttrib *pAttrib,
+                                       PAdsNotificationFuncEx pFunc,
+                                       uint32_t hUser,
+                                       uint32_t *pNotification)
+{
+    ASSERT_PORT_AND_AMSADDR(port, pAddr);
+    if (!pAttrib || !pFunc || !pNotification)
+    {
+        return ADSERR_CLIENT_INVALIDPARM;
+    }
+
+    return CallAndMapException([&]() -> long
+                               {
+                                   uint8_t buffer[sizeof(*pNotification)] = {};
+                                   uint32_t bytesRead = 0;
+                                   AmsRequest request{
+                                       *pAddr,
+                                       port,
+                                       AoEHeader::ADD_DEVICE_NOTIFICATION,
+                                       false,
+                                       sizeof(buffer),
+                                       buffer,
+                                       &bytesRead,
+                                       sizeof(AdsAddDeviceNotificationRequest)};
+                                   request.frame.prepend(AdsAddDeviceNotificationRequest{
+                                       indexGroup,
+                                       indexOffset,
+                                       length,
+                                       pAttrib->nTransMode,
+                                       pAttrib->nMaxDelay,
+                                       pAttrib->nCycleTime});
+                                   auto notify = std::make_shared<Notification>(
+                                       pFunc, hUser, length, *pAddr, port);
+                                   return GetRouter().AddNotification(request, pNotification, notify);
+                               });
+}
+
+long AdsSyncDelDeviceNotificationReqEx(uint16_t port,
+                                       const AmsAddr *pAddr,
+                                       uint32_t hNotification)
+{
+    ASSERT_PORT_AND_AMSADDR(port, pAddr);
+    return CallAndMapException([&]() -> long
+                               { return GetRouter().DelNotification(port, pAddr, hNotification); });
+}
+
+#if defined(ADSLITE_TEST_BUILD)
+bool AdsLiteDebugHasNotifyDispatcher(uint16_t port, const AmsAddr *pAddr)
+{
+    if (!pAddr || port == 0)
+    {
+        return false;
+    }
+    const auto conn = GetRouter().GetConnection(pAddr->netId);
+    if (!conn)
+    {
+        return false;
+    }
+    return conn->HasNotifyDispatcher(port, *pAddr);
+}
+#endif
 
 long AddLocalRoute(AmsNetId ams, const char *ip)
 {

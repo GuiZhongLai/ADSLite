@@ -10,6 +10,7 @@ ADSLite 是一个轻量级 ADS 通信库，提供统一 C API，并在运行时�
 - 统一 API：`AdsLiteAPI.h`
 - 路由辅助：`AdsLiteInitRouting` / `AdsLiteInitRoutingEx` / `AdsLiteShutdownRouting`
 - 同步读写：`AdsLiteSyncReadReq` / `AdsLiteSyncWriteReq` / `AdsLiteSyncReadWriteReq`
+- 设备通知：`AdsLiteAddNotification` / `AdsLiteDelNotification`
 - 变量按名/按句柄读写
 - 系统服务启动进程：`AdsLiteStartProcess`（高级/隐藏能力）
 - EtherCAT Master 枚举：`AdsLiteListECatMasters`
@@ -252,6 +253,56 @@ if (ret == 0) {
 
 - `AdsLiteGetDeviceNetId` 保持原行为（单目标解析）
 - `AdsLiteDiscoverDevices` 用于局域网枚举与批量设备信息获取
+
+### 2.2 设备通知
+
+通过 `AdsLiteAddNotification` / `AdsLiteDelNotification` 订阅与取消设备通知。数据变化（或按周期）时，库在通知线程上调用 `PAdsNotificationFuncEx`。
+
+```cpp
+void ADSLITE_STDCALL OnNotify(AmsAddr *pAddr,
+                              AdsNotificationHeader *pNotification,
+                              uint32_t hUser)
+{
+    (void)pAddr;
+    (void)hUser;
+    // 样本数据紧接在 cbSampleSize 之后，即 pNotification->data，长度为 cbSampleSize
+    const uint8_t *sample = pNotification->data;
+    const uint32_t sampleSize = pNotification->cbSampleSize;
+    (void)sample;
+    (void)sampleSize;
+}
+
+AdsNotificationAttrib attr{};
+attr.cbLength = sizeof(int32_t);
+attr.nTransMode = ADSTRANS_SERVERONCHA;
+attr.nMaxDelay = 0;
+attr.nCycleTime = 1000000; // 100 ns 单位
+
+uint32_t hNotification = 0;
+int64_t ret = AdsLiteAddNotification(port,
+                                     &addr,
+                                     0x4020, // indexGroup
+                                     0,      // indexOffset
+                                     sizeof(int32_t),
+                                     &attr,
+                                     &OnNotify,
+                                     0,
+                                     &hNotification);
+if (ret == 0) {
+    // ... 等待通知 ...
+    AdsLiteDelNotification(port, &addr, hNotification);
+}
+```
+
+行为要点：
+
+- `AdsNotificationHeader` 字段顺序与 TwinCAT `TcAdsDef.h` 对齐：`hNotification`、`nTimeStamp`、`cbSampleSize`，随后为 `data[]`。
+- 样本数据从 `AdsNotificationHeader::data` 开始（紧接在 `cbSampleSize` 之后），长度为 `cbSampleSize`。
+- 订阅长度以 `AdsLiteAddNotification` 的 `length` 参数为准，`attr->cbLength` 会被忽略。
+- `PAdsNotificationFuncEx` 已与 TcAdsDef 对齐（参数为非 const 指针；Windows 上为 `__stdcall` / `ADSLITE_STDCALL`）。按旧版 const 指针签名编写的回调需要改声明后才能编译。
+- 回调在库的通知线程上执行；回调内不要做会阻塞该线程的同步 ADS 读写。
+- `AdsLitePortClose` 会清理该端口上仍注册的本地通知映射（并尝试向目标删除）。
+- 断线/重连后通知不再有效：库不会在重连后自动重新注册；standalone 在传输失败重连时会换用新连接，旧通知映射不会自动迁移到新连接。
 
 ### 3. 文件服务示例
 

@@ -67,4 +67,18 @@ struct IAdsBackend
                                         uint16_t deviceState,
                                         uint32_t length,
                                         const void *pData) = 0;
+
+    virtual int64_t AddNotification(uint16_t port,
+                                    const AmsAddr *pAddr,
+                                    uint32_t indexGroup,
+                                    uint32_t indexOffset,
+                                    uint32_t length,
+                                    const AdsNotificationAttrib *attr,
+                                    PAdsNotificationFuncEx callback,
+                                    uint32_t hUser,
+                                    uint32_t *pNotificationHandle) = 0;
+
+    virtual int64_t DelNotification(uint16_t port,
+                                    const AmsAddr *pAddr,
+                                    uint32_t notificationHandle) = 0;
 };

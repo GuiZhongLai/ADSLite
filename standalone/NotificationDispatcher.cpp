@@ -38,6 +38,12 @@ long NotificationDispatcher::Erase(uint32_t hNotify, uint32_t tmms)
 	return status;
 }
 
+bool NotificationDispatcher::IsEmpty() const
+{
+	std::lock_guard<std::recursive_mutex> lock(mutex);
+	return notifications.empty();
+}
+
 std::shared_ptr<Notification> NotificationDispatcher::Find(uint32_t hNotify)
 {
 	std::lock_guard<std::recursive_mutex> lock(mutex);

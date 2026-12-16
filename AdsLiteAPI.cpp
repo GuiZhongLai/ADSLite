@@ -479,8 +479,6 @@ int64_t AdsLiteAsyncWait(uint16_t port, uint32_t invokeId, uint32_t timeoutMs)
 /**
  * @brief 添加设备通知
  * @see AdsLiteAPI.h::AdsLiteAddNotification
- *
- * @note 当前 AdsLiteLib 未完全暴露通知功能，此为占位实现
  */
 int64_t AdsLiteAddNotification(uint16_t port,
                                const AmsAddr *pAddr,
@@ -492,9 +490,15 @@ int64_t AdsLiteAddNotification(uint16_t port,
                                uint32_t hUser,
                                uint32_t *pNotificationHandle)
 {
-    // TODO: 通知功能需要更深入的 AmsConnection/AmsPort 集成
-    // 临时返回错误
-    return ADSERR_DEVICE_SRVNOTSUPP;
+    return Backend().AddNotification(port,
+                                     pAddr,
+                                     indexGroup,
+                                     indexOffset,
+                                     length,
+                                     attr,
+                                     callback,
+                                     hUser,
+                                     pNotificationHandle);
 }
 
 /**
@@ -505,7 +509,7 @@ int64_t AdsLiteDelNotification(uint16_t port,
                                const AmsAddr *pAddr,
                                uint32_t notificationHandle)
 {
-    return ADSERR_DEVICE_SRVNOTSUPP;
+    return Backend().DelNotification(port, pAddr, notificationHandle);
 }
 
 // =========================================================================
