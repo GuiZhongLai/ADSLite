@@ -2,6 +2,7 @@
 
 #include "AdsECatService.h"
 #include "AdsFileService.h"
+#include "AdsRegistryService.h"
 #include "AdsStartProcessService.h"
 #include "IAdsBackend.h"
 #include "TargetSystemInfo.h"
@@ -19,6 +20,7 @@ namespace adslite
             targetinfo::TargetSystemInfo &TargetInfo();
             file::FileServiceClient &FileService();
             process::StartProcessClient &StartProcess();
+            registry::RegistryServiceClient &RegistryService();
             ecat::ECatClient &ECat();
 
         private:
@@ -26,6 +28,7 @@ namespace adslite
             targetinfo::TargetSystemInfo targetSystemInfo_;
             file::FileServiceClient fileServiceClient_;
             process::StartProcessClient startProcessClient_;
+            registry::RegistryServiceClient registryServiceClient_;
             ecat::ECatClient ecatClient_;
         };
 

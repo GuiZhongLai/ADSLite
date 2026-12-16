@@ -9,6 +9,7 @@
 #include "AdsLiteAPI.h"
 #include "backend/AdsFileService.h"
 #include "backend/AdsECatService.h"
+#include "backend/AdsRegistryService.h"
 #include "backend/AdsStartProcessService.h"
 #include "backend/BackendServices.h"
 #include "backend/BackendSelector.h"
@@ -44,6 +45,11 @@ namespace
     adslite::process::StartProcessClient &StartProcess()
     {
         return Services().StartProcess();
+    }
+
+    adslite::registry::RegistryServiceClient &RegistryService()
+    {
+        return Services().RegistryService();
     }
 
     adslite::ecat::ECatClient &ECat()
@@ -365,6 +371,42 @@ int64_t AdsLiteStartProcess(uint16_t port,
                                        commandLine,
                                        workingDirectory,
                                        flags);
+}
+
+int64_t AdsLiteRegReadValue(uint16_t port,
+                            const AmsAddr *pAddr,
+                            const char *subKey,
+                            const char *valueName,
+                            uint32_t *pType,
+                            void *pData,
+                            uint32_t length,
+                            uint32_t *pBytesRead)
+{
+    return RegistryService().ReadValue(port,
+                                       pAddr,
+                                       subKey,
+                                       valueName,
+                                       pType,
+                                       pData,
+                                       length,
+                                       pBytesRead);
+}
+
+int64_t AdsLiteRegWriteValue(uint16_t port,
+                             const AmsAddr *pAddr,
+                             const char *subKey,
+                             const char *valueName,
+                             uint32_t type,
+                             const void *pData,
+                             uint32_t length)
+{
+    return RegistryService().WriteValue(port,
+                                        pAddr,
+                                        subKey,
+                                        valueName,
+                                        type,
+                                        pData,
+                                        length);
 }
 
 int64_t AdsLiteListECatMasters(uint16_t port,

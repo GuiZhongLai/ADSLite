@@ -10,6 +10,7 @@ set(ADSLITE_TEST_IMPL_SOURCES
   ${CMAKE_SOURCE_DIR}/backend/NetworkUtils.cpp
   ${CMAKE_SOURCE_DIR}/backend/AdsFileService.cpp
   ${CMAKE_SOURCE_DIR}/backend/AdsStartProcessService.cpp
+  ${CMAKE_SOURCE_DIR}/backend/AdsRegistryService.cpp
   ${CMAKE_SOURCE_DIR}/backend/AdsECatService.cpp
   ${CMAKE_SOURCE_DIR}/backend/TargetSystemInfo.cpp
   ${CMAKE_SOURCE_DIR}/standalone/AdsLiteLib.cpp
@@ -58,3 +59,4 @@ endfunction()
 adslite_add_unit_test(test_init_routing_ex test_init_routing_ex.cpp)
 adslite_add_unit_test(test_device_notification test_device_notification.cpp)
 adslite_add_unit_test(test_notification_mock_ams test_notification_mock_ams.cpp)
+adslite_add_unit_test(test_registry_service test_registry_service.cpp)

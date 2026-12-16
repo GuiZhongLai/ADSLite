@@ -11,6 +11,7 @@ namespace adslite
               targetSystemInfo_(backend),
               fileServiceClient_(backend, targetSystemInfo_),
               startProcessClient_(backend),
+              registryServiceClient_(backend),
               ecatClient_(backend)
         {
         }
@@ -33,6 +34,11 @@ namespace adslite
         process::StartProcessClient &BackendServices::StartProcess()
         {
             return startProcessClient_;
+        }
+
+        registry::RegistryServiceClient &BackendServices::RegistryService()
+        {
+            return registryServiceClient_;
         }
 
         ecat::ECatClient &BackendServices::ECat()
