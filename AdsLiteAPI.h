@@ -580,12 +580,12 @@ extern "C"
     /**
      * @brief 读取目标设备 HKLM 下指定注册表值
      *
-     * 通过系统服务口 10000 枚举子键下的值（indexGroup=200 / HKLM，
-     * indexOffset 自 0xC0000000 递增），按 valueName 匹配后返回类型与数据。
-     * 子键与值名由调用方传入，库内不硬编码业务路径。
+     * 按子键与值名读取单个注册表值，返回类型与数据。
+     * 子键与值名由调用方传入，不可为空。
+     * REG_SZ / REG_EXPAND_SZ / REG_MULTI_SZ 等字符串数据通常含结尾 '\0'。
      *
      * @param[in] port 本地端口号
-     * @param[in] pAddr 目标设备 AMS 地址（port 字段会被覆盖为 10000）
+     * @param[in] pAddr 目标设备 AMS 地址
      * @param[in] subKey HKLM 下的子键路径（不可为空）
      * @param[in] valueName 值名（不可为空）
      * @param[out] pType 值类型，见 AdsLiteRegValueType
@@ -607,12 +607,12 @@ extern "C"
     /**
      * @brief 写入目标设备 HKLM 下指定注册表值
      *
-     * 通过系统服务口 10000 发起 SyncWriteReq（indexGroup=200 / HKLM，
-     * indexOffset=0）。载荷为 subKey\0 + valueName\0 + type(小端 4 字节) + data。
-     * 写 REG_SZ 等字符串类型时，调用方应在 data 中包含结尾 '\0'。
+     * 按子键与值名写入单个注册表值。
+     * 子键与值名由调用方传入，不可为空。
+     * 写 REG_SZ / REG_EXPAND_SZ / REG_MULTI_SZ 等字符串类型时，数据通常应含结尾 '\0'。
      *
      * @param[in] port 本地端口号
-     * @param[in] pAddr 目标设备 AMS 地址（port 字段会被覆盖为 10000）
+     * @param[in] pAddr 目标设备 AMS 地址
      * @param[in] subKey HKLM 下的子键路径（不可为空）
      * @param[in] valueName 值名（不可为空）
      * @param[in] type 值类型，见 AdsLiteRegValueType
