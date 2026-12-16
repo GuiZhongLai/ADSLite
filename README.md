@@ -14,6 +14,7 @@ ADSLite 是一个轻量级 ADS 通信库，提供统一 C API，并在运行时�
 - 变量按名/按句柄读写
 - 系统服务启动进程：`AdsLiteStartProcess`（高级/隐藏能力）
 - EtherCAT Master 枚举：`AdsLiteListECatMasters`
+- 目标设备 HKLM 注册表按名读写：`AdsLiteRegReadValue` / `AdsLiteRegWriteValue`
 - 运行时后端自动选择与强制覆盖
 
 ## 后端选择规则
@@ -583,6 +584,81 @@ if (ret == 0 && count > 0) {
 说明：
 
 - v1 不含 slaveCount，也不提供按 deviceId 单查
+- 本能力默认不提供独立 example 工程
+
+## 目标设备注册表：AdsLiteRegReadValue / AdsLiteRegWriteValue
+
+按子键与值名读写目标设备 **HKLM** 下的单个注册表值。子键与值名由调用方传入，不可为空；具体路径按实际需求填写，库内不硬编码业务路径。
+
+范围：仅 HKLM 按名读写单个值；不含 `.reg` 导入导出、删键。
+
+接口原型：
+
+```cpp
+int64_t AdsLiteRegReadValue(uint16_t port,
+                            const AmsAddr *pAddr,
+                            const char *subKey,
+                            const char *valueName,
+                            uint32_t *pType,
+                            void *pData,
+                            uint32_t length,
+                            uint32_t *pBytesRead);
+
+int64_t AdsLiteRegWriteValue(uint16_t port,
+                             const AmsAddr *pAddr,
+                             const char *subKey,
+                             const char *valueName,
+                             uint32_t type,
+                             const void *pData,
+                             uint32_t length);
+```
+
+参数说明：
+
+- `pAddr`：目标设备 AMS 地址
+- `subKey`：HKLM 下的子键路径（不可为空）
+- `valueName`：值名（不可为空）
+- `type` / `pType`：值类型，见 `AdsLiteRegValueType`（与 Windows `REG_*` 数值对齐）
+- `pData` / `length`：读写数据缓冲区与字节数；`REG_SZ` / `REG_EXPAND_SZ` / `REG_MULTI_SZ` 等字符串数据通常含结尾 `'\0'`
+- 读时 `length` 为 0 且 `pData` 为 `nullptr`：可只查询所需长度（`pBytesRead`）
+- 读时缓冲不足：返回 `ADSERR_DEVICE_INVALIDSIZE`，`pBytesRead` 仍写入所需长度
+- 值不存在：返回 `ADSERR_DEVICE_NOTFOUND`
+
+典型用法：
+
+```cpp
+// subKey / valueName 由调用方按实际路径填写（以下为占位示例）
+const char *subKey = "SOFTWARE\\MyApp\\Settings";
+const char *valueName = "DeviceName";
+const char value[] = "my-device"; // 含结尾 '\0'
+
+int64_t ret = AdsLiteRegWriteValue(port,
+                                   &addr,
+                                   subKey,
+                                   valueName,
+                                   ADSLITE_REG_SZ,
+                                   value,
+                                   static_cast<uint32_t>(sizeof(value)));
+
+uint32_t type = 0;
+uint32_t bytesRequired = 0;
+ret = AdsLiteRegReadValue(port, &addr, subKey, valueName, &type, nullptr, 0, &bytesRequired);
+if (ret == ADSERR_DEVICE_INVALIDSIZE && bytesRequired > 0) {
+    std::vector<char> buffer(bytesRequired);
+    uint32_t bytesRead = 0;
+    ret = AdsLiteRegReadValue(port,
+                              &addr,
+                              subKey,
+                              valueName,
+                              &type,
+                              buffer.data(),
+                              static_cast<uint32_t>(buffer.size()),
+                              &bytesRead);
+}
+```
+
+说明：
+
 - 本能力默认不提供独立 example 工程
 
 ## 项目结构
