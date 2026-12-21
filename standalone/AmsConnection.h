@@ -92,7 +92,7 @@ struct AmsConnection
 	bool IsConnectedTo(const struct addrinfo *targetAddresses) const;
 
 private:
-	friend struct AmsRouter;
+	friend class AmsRouter;
 	Router &router;
 	TcpSocket socket;
 	std::thread receiver;
