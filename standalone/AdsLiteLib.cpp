@@ -371,7 +371,7 @@ long AdsSyncAddDeviceNotificationReqEx(uint16_t port,
                                        indexGroup,
                                        indexOffset,
                                        length,
-                                       pAttrib->nTransMode,
+                                       static_cast<uint32_t>(pAttrib->nTransMode),
                                        pAttrib->nMaxDelay,
                                        pAttrib->nCycleTime});
                                    auto notify = std::make_shared<Notification>(
